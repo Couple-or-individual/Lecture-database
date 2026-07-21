@@ -35,6 +35,7 @@
             width: 40px;
             height: 40px;
             animation: spin 1s linear infinite;
+            margin: 0 auto;
         }
         @keyframes spin {
             0% { transform: rotate(0deg); }
@@ -45,51 +46,40 @@
 <body class="min-h-screen flex flex-col">
 
     <header class="header-bg text-white py-6 shadow-md">
-        <div class="container mx-auto px-4 flex justify-between items-center flex-wrap gap-4">
-            <div class="text-right">
-                <h1 class="text-4xl font-bold mb-1">יובל סודאי</h1>
-                <p class="text-xl text-gray-300">מאגר שיעורים והרצאות</p>
-            </div>
-            <!-- אזור התחברות -->
-            <div id="auth-section" class="flex flex-col items-center sm:items-end">
-                <button id="authorize_button" class="hidden bg-white text-gray-800 font-semibold py-2 px-4 rounded shadow hover:bg-gray-100 transition duration-150">
-                    התחברות עם Google
-                </button>
-                <button id="signout_button" class="hidden bg-red-600 text-white font-semibold py-2 px-4 rounded shadow hover:bg-red-700 transition duration-150">
-                    התנתק
-                </button>
-                <p id="user-info" class="text-sm mt-2 hidden text-gray-300"></p>
-            </div>
+        <div class="container mx-auto px-4 text-center sm:text-right">
+            <h1 class="text-4xl font-bold mb-1">יובל סודאי</h1>
+            <p class="text-xl text-gray-300">מאגר שיעורים והרצאות</p>
         </div>
     </header>
 
     <main class="flex-grow container mx-auto px-4 py-8">
         
-        <!-- הודעה למשתמש לא מחובר -->
-        <div id="login-prompt" class="text-center py-12">
-            <h2 class="text-2xl font-bold mb-4">ברוכים הבאים</h2>
-            <p class="text-lg text-gray-600">ספרייה זו היא פרטית. אנא התחברו עם חשבון Google שלכם כדי לגשת לתכנים המורשים עבורכם.</p>
-        </div>
+        <div id="app-content">
+            <!-- אזור התראת הגדרה למפתח האתר -->
+            <div id="setup-warning" class="hidden bg-yellow-50 border-r-4 border-yellow-400 p-4 max-w-3xl mx-auto mb-8 shadow-sm text-right rounded">
+                <h2 class="text-xl font-bold text-yellow-700 mb-2">שלב אחרון לפני העלייה לאוויר</h2>
+                <p class="text-yellow-700">יש להחליף בקוד (בשורה 69) את הערך של <code>APPS_SCRIPT_URL</code> לכתובת ה-Web App שיצרת לפי המדריך.</p>
+            </div>
 
-        <div id="app-content" class="hidden">
             <!-- Breadcrumbs -->
             <div id="breadcrumbs" class="mb-6 text-sm text-gray-600 flex items-center space-x-reverse space-x-2">
                 <!-- יאוכלס ע"י JS -->
             </div>
 
             <!-- Loading Indicator -->
-            <div id="loading" class="hidden flex justify-center items-center py-12">
-                <div class="loader"></div>
+            <div id="loading" class="py-12 text-center">
+                <div class="loader mb-4"></div>
+                <p class="text-gray-500">טוען תכנים, אנא המתן...</p>
             </div>
 
             <!-- Error Message -->
-            <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+            <div id="error-message" class="hidden bg-red-100 border-r-4 border-red-500 text-red-700 px-4 py-3 rounded relative mb-4 shadow-sm" role="alert">
                 <strong class="font-bold">שגיאה: </strong>
                 <span class="block sm:inline" id="error-text"></span>
             </div>
 
             <!-- Content Grid -->
-            <div id="content-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div id="content-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
                 <!-- יאוכלס ע"י JS -->
             </div>
         </div>
@@ -102,155 +92,58 @@
 
     <script>
         // ==========================================
-        // הגדרות חשובות להחלפה
+        // הגדרה חשובה להחלפה!
         // ==========================================
-        // החלף כאן ב-Client ID שיצרת ב-Google Cloud Console!
-        const CLIENT_ID = '558046725563-hbq3qtk0pklpsua8afvrp96q44m1a0bc.apps.googleusercontent.com'; 
-        
+        // הדבק כאן את כתובת ה-Web App שקיבלת מגוגל Apps Script
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOPSy7AvB-94p9IenY1TiQF8zIEUreMUujYXIpKdQh5DCHKNz1bv0VUPYpfE4xOBs1/exec'; 
+        // ==========================================
+
         const ROOT_FOLDER_ID = '13JMgHQ8mZhTqGGlL8zX8SuQR6ZuLxISc';
-        
-        // אנו זקוקים להרשאת קריאה בלבד לדרייב
-        const SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
-        // קובץ הגדרות ה-API של הדרייב לשימוש בספריית gapi
-        const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
-        // ==========================================
-
-        let tokenClient;
-        let gapiInited = false;
-        let gisInited = false;
-
         let currentFolderId = ROOT_FOLDER_ID;
         let navigationHistory = [{ id: ROOT_FOLDER_ID, name: 'ראשי' }];
 
         // אלמנטים מה-DOM
-        const authBtn = document.getElementById('authorize_button');
-        const signoutBtn = document.getElementById('signout_button');
-        const userInfo = document.getElementById('user-info');
-        const loginPrompt = document.getElementById('login-prompt');
-        const appContent = document.getElementById('app-content');
-        
         const grid = document.getElementById('content-grid');
         const loading = document.getElementById('loading');
         const errorDiv = document.getElementById('error-message');
         const errorText = document.getElementById('error-text');
         const breadcrumbsDiv = document.getElementById('breadcrumbs');
+        const setupWarning = document.getElementById('setup-warning');
 
-        function gapiLoad() {
-            gapi.load('client', initializeGapiClient);
-        }
-
-        async function initializeGapiClient() {
-            await gapi.client.init({
-                discoveryDocs: [DISCOVERY_DOC],
-            });
-            gapiInited = true;
-            maybeEnableButtons();
-        }
-
-        function gisLoad() {
-            if (CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID_HERE.apps.googleusercontent.com') {
-                document.getElementById('login-prompt').innerHTML = `
-                    <div class="bg-yellow-50 border-r-4 border-yellow-400 p-4 max-w-2xl mx-auto mt-8 shadow-sm text-right">
-                        <h2 class="text-xl font-bold text-yellow-700 mb-2">שלב אחרון לפני העלייה לאוויר</h2>
-                        <p class="text-yellow-700">כדי שמערכת ההתחברות תעבוד, יש להחליף בקוד (בשורה 72) את הערך של <code>CLIENT_ID</code> למפתח שקיבלת מ-Google Cloud Console.</p>
-                    </div>
-                `;
+        // הפעלת הטעינה הראשונית בעת עליית הדף
+        window.onload = () => {
+            if (APPS_SCRIPT_URL === 'YOUR_WEB_APP_URL_HERE') {
+                hideLoading();
+                setupWarning.classList.remove('hidden');
                 return;
             }
-
-            tokenClient = google.accounts.oauth2.initTokenClient({
-                client_id: CLIENT_ID,
-                scope: SCOPES,
-                callback: '', // יוגדר בהמשך בעת הלחיצה
-            });
-            gisInited = true;
-            maybeEnableButtons();
-        }
-
-        function maybeEnableButtons() {
-            if (gapiInited && gisInited) {
-                // בדיקה האם כבר יש טוקן שמור בזכרון (בפעם הראשונה בדר"כ לא יהיה)
-                const token = gapi.client.getToken();
-                if (token) {
-                    showAppUI();
-                } else {
-                    authBtn.classList.remove('hidden');
-                }
-            }
-        }
-
-        authBtn.onclick = () => {
-            tokenClient.callback = async (resp) => {
-                if (resp.error !== undefined) {
-                    throw (resp);
-                }
-                showAppUI();
-                fetchFolderContent(currentFolderId);
-            };
-
-            // אם נרצה לנתק מפורשות את המשתמש ולבקש אישור מחדש
-            if (gapi.client.getToken() === null) {
-                // מפעיל את חלון הפופאפ של גוגל להתחברות
-                tokenClient.requestAccessToken({prompt: 'consent'});
-            } else {
-                // מתעלם אם כבר מחובר (מקרה קצה)
-                tokenClient.requestAccessToken({prompt: ''});
-            }
+            fetchFolderContent(currentFolderId);
         };
-
-        signoutBtn.onclick = () => {
-            const token = gapi.client.getToken();
-            if (token !== null) {
-                google.accounts.oauth2.revoke(token.access_token, () => {
-                    gapi.client.setToken('');
-                    hideAppUI();
-                });
-            }
-        };
-
-        function showAppUI() {
-            authBtn.classList.add('hidden');
-            signoutBtn.classList.remove('hidden');
-            loginPrompt.classList.add('hidden');
-            appContent.classList.remove('hidden');
-            // אפשר לשלוף את פרטי המשתמש כאן (דרוש scope נוסף של profile, נוותר עליו לשם הפשטות)
-            userInfo.textContent = "מחובר למערכת";
-            userInfo.classList.remove('hidden');
-        }
-
-        function hideAppUI() {
-            authBtn.classList.remove('hidden');
-            signoutBtn.classList.add('hidden');
-            loginPrompt.classList.remove('hidden');
-            appContent.classList.add('hidden');
-            userInfo.classList.add('hidden');
-            grid.innerHTML = '';
-        }
 
         async function fetchFolderContent(folderId) {
             showLoading();
             clearError();
 
             try {
-                // הפעם הקריאה נעשית דרך gapi.client (ולא fetch ישיר) והיא משתמשת אוטומטית בטוקן שקיבלנו
-                const response = await gapi.client.drive.files.list({
-                    'q': `'${folderId}' in parents and trashed = false`,
-                    'fields': 'files(id, name, mimeType, webViewLink, iconLink)',
-                    'orderBy': 'folder, name'
-                });
+                // קריאה לשרת ה-Apps Script שלנו
+                const response = await fetch(`${APPS_SCRIPT_URL}?folder=${folderId}`);
+                
+                if (!response.ok) {
+                    throw new Error('שגיאת רשת בעת הפנייה לשרת');
+                }
 
-                const files = response.result.files;
-                renderContent(files);
+                const data = await response.json();
+                
+                // בדיקה אם השרת החזיר הודעת שגיאה מסודרת
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                renderContent(data);
                 renderBreadcrumbs();
             } catch (err) {
-                console.error("שגיאה בקריאה ל-Drive:", err);
-                
-                // בדיקה אם הבעיה היא בהרשאות לתיקייה הספציפית
-                if (err.status === 404 || err.status === 403) {
-                     showError('אין לך הרשאה לצפות בתיקייה זו, או שהתיקייה לא קיימת.');
-                } else {
-                     showError('אירעה שגיאה בטעינת הנתונים: ' + (err.result?.error?.message || err.message));
-                }
+                console.error("שגיאה:", err);
+                showError('אירעה שגיאה בטעינת התכנים. אנא נסה שוב מאוחר יותר.');
             } finally {
                 hideLoading();
             }
@@ -260,9 +153,18 @@
             grid.innerHTML = ''; 
             
             if (!files || files.length === 0) {
-                grid.innerHTML = '<p class="col-span-full text-center text-gray-500 py-8">התיקייה ריקה או שאין לך הרשאות לצפות בקבצים בה.</p>';
+                grid.innerHTML = '<p class="col-span-full text-center text-gray-500 py-8">אין תכנים בתיקייה זו.</p>';
                 return;
             }
+
+            // סידור: קודם תיקיות, אחר כך קבצים, לפי א'-ב'
+            files.sort((a, b) => {
+                const isAFolder = a.mimeType === 'application/vnd.google-apps.folder';
+                const isBFolder = b.mimeType === 'application/vnd.google-apps.folder';
+                if (isAFolder && !isBFolder) return -1;
+                if (!isAFolder && isBFolder) return 1;
+                return a.name.localeCompare(b.name, 'he');
+            });
 
             files.forEach(file => {
                 const isFolder = file.mimeType === 'application/vnd.google-apps.folder';
@@ -358,10 +260,5 @@
         }
 
     </script>
-
-    <!-- טעינת ספריות Google הועברה לסוף כדי למנוע בעיות של טעינה מוקדמת -->
-    <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoad()"></script>
-    <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoad()"></script>
-
 </body>
 </html>

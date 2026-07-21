@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שיעורים והרצאות - יובל סודאי</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --brand-dark: #1a1a1a;
+            --brand-gray: #4a4a4a;
+            --brand-light: #f5f5f5;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--brand-light);
+            color: var(--brand-dark);
+        }
+        .header-bg {
+            background-color: var(--brand-dark);
+            border-bottom: 2px solid var(--brand-gray);
+        }
+        .lesson-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s;
+        }
+        .lesson-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--brand-dark);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="header-bg text-white py-6 shadow-md">
+        <div class="container mx-auto px-4 flex justify-between items-center flex-wrap gap-4">
+            <div class="text-right">
+                <h1 class="text-4xl font-bold mb-1">יובל סודאי</h1>
+                <p class="text-xl text-gray-300">מאגר שיעורים והרצאות</p>
+            </div>
+            <!-- אזור התחברות -->
+            <div id="auth-section" class="flex flex-col items-center sm:items-end">
+                <button id="authorize_button" class="hidden bg-white text-gray-800 font-semibold py-2 px-4 rounded shadow hover:bg-gray-100 transition duration-150">
+                    התחברות עם Google
+                </button>
+                <button id="signout_button" class="hidden bg-red-600 text-white font-semibold py-2 px-4 rounded shadow hover:bg-red-700 transition duration-150">
+                    התנתק
+                </button>
+                <p id="user-info" class="text-sm mt-2 hidden text-gray-300"></p>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8">
+        
+        <!-- הודעה למשתמש לא מחובר -->
+        <div id="login-prompt" class="text-center py-12">
+            <h2 class="text-2xl font-bold mb-4">ברוכים הבאים</h2>
+            <p class="text-lg text-gray-600">ספרייה זו היא פרטית. אנא התחברו עם חשבון Google שלכם כדי לגשת לתכנים המורשים עבורכם.</p>
+        </div>
+
+        <div id="app-content" class="hidden">
+            <!-- Breadcrumbs -->
+            <div id="breadcrumbs" class="mb-6 text-sm text-gray-600 flex items-center space-x-reverse space-x-2">
+                <!-- יאוכלס ע"י JS -->
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loading" class="hidden flex justify-center items-center py-12">
+                <div class="loader"></div>
+            </div>
+
+            <!-- Error Message -->
+            <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+                <strong class="font-bold">שגיאה: </strong>
+                <span class="block sm:inline" id="error-text"></span>
+            </div>
+
+            <!-- Content Grid -->
+            <div id="content-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- יאוכלס ע"י JS -->
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-6 mt-12 text-center text-sm">
+        <p>&copy; כל הזכויות שמורות ליובל סודאי</p>
+        <p class="mt-2 text-gray-400">פסיכותרפיסט, מטפל זוגי מוסמך ומרצה בכיר</p>
+    </footer>
+
+    <script>
+        // ==========================================
+        // הגדרות חשובות להחלפה
+        // ==========================================
+        // החלף כאן ב-Client ID שיצרת ב-Google Cloud Console!
+        const CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE.apps.googleusercontent.com'; 
+        
+        const ROOT_FOLDER_ID = '13JMgHQ8mZhTqGGlL8zX8SuQR6ZuLxISc';
+        
+        // אנו זקוקים להרשאת קריאה בלבד לדרייב
+        const SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
+        // קובץ הגדרות ה-API של הדרייב לשימוש בספריית gapi
+        const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
+        // ==========================================
+
+        let tokenClient;
+        let gapiInited = false;
+        let gisInited = false;
+
+        let currentFolderId = ROOT_FOLDER_ID;
+        let navigationHistory = [{ id: ROOT_FOLDER_ID, name: 'ראשי' }];
+
+        // אלמנטים מה-DOM
+        const authBtn = document.getElementById('authorize_button');
+        const signoutBtn = document.getElementById('signout_button');
+        const userInfo = document.getElementById('user-info');
+        const loginPrompt = document.getElementById('login-prompt');
+        const appContent = document.getElementById('app-content');
+        
+        const grid = document.getElementById('content-grid');
+        const loading = document.getElementById('loading');
+        const errorDiv = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
+        const breadcrumbsDiv = document.getElementById('breadcrumbs');
+
+        function gapiLoad() {
+            gapi.load('client', initializeGapiClient);
+        }
+
+        async function initializeGapiClient() {
+            await gapi.client.init({
+                discoveryDocs: [DISCOVERY_DOC],
+            });
+            gapiInited = true;
+            maybeEnableButtons();
+        }
+
+        function gisLoad() {
+            if (CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID_HERE.apps.googleusercontent.com') {
+                document.getElementById('login-prompt').innerHTML = `
+                    <div class="bg-yellow-50 border-r-4 border-yellow-400 p-4 max-w-2xl mx-auto mt-8 shadow-sm text-right">
+                        <h2 class="text-xl font-bold text-yellow-700 mb-2">שלב אחרון לפני העלייה לאוויר</h2>
+                        <p class="text-yellow-700">כדי שמערכת ההתחברות תעבוד, יש להחליף בקוד (בשורה 72) את הערך של <code>CLIENT_ID</code> למפתח שקיבלת מ-Google Cloud Console.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: CLIENT_ID,
+                scope: SCOPES,
+                callback: '', // יוגדר בהמשך בעת הלחיצה
+            });
+            gisInited = true;
+            maybeEnableButtons();
+        }
+
+        function maybeEnableButtons() {
+            if (gapiInited && gisInited) {
+                // בדיקה האם כבר יש טוקן שמור בזכרון (בפעם הראשונה בדר"כ לא יהיה)
+                const token = gapi.client.getToken();
+                if (token) {
+                    showAppUI();
+                } else {
+                    authBtn.classList.remove('hidden');
+                }
+            }
+        }
+
+        authBtn.onclick = () => {
+            tokenClient.callback = async (resp) => {
+                if (resp.error !== undefined) {
+                    throw (resp);
+                }
+                showAppUI();
+                fetchFolderContent(currentFolderId);
+            };
+
+            // אם נרצה לנתק מפורשות את המשתמש ולבקש אישור מחדש
+            if (gapi.client.getToken() === null) {
+                // מפעיל את חלון הפופאפ של גוגל להתחברות
+                tokenClient.requestAccessToken({prompt: 'consent'});
+            } else {
+                // מתעלם אם כבר מחובר (מקרה קצה)
+                tokenClient.requestAccessToken({prompt: ''});
+            }
+        };
+
+        signoutBtn.onclick = () => {
+            const token = gapi.client.getToken();
+            if (token !== null) {
+                google.accounts.oauth2.revoke(token.access_token, () => {
+                    gapi.client.setToken('');
+                    hideAppUI();
+                });
+            }
+        };
+
+        function showAppUI() {
+            authBtn.classList.add('hidden');
+            signoutBtn.classList.remove('hidden');
+            loginPrompt.classList.add('hidden');
+            appContent.classList.remove('hidden');
+            // אפשר לשלוף את פרטי המשתמש כאן (דרוש scope נוסף של profile, נוותר עליו לשם הפשטות)
+            userInfo.textContent = "מחובר למערכת";
+            userInfo.classList.remove('hidden');
+        }
+
+        function hideAppUI() {
+            authBtn.classList.remove('hidden');
+            signoutBtn.classList.add('hidden');
+            loginPrompt.classList.remove('hidden');
+            appContent.classList.add('hidden');
+            userInfo.classList.add('hidden');
+            grid.innerHTML = '';
+        }
+
+        async function fetchFolderContent(folderId) {
+            showLoading();
+            clearError();
+
+            try {
+                // הפעם הקריאה נעשית דרך gapi.client (ולא fetch ישיר) והיא משתמשת אוטומטית בטוקן שקיבלנו
+                const response = await gapi.client.drive.files.list({
+                    'q': `'${folderId}' in parents and trashed = false`,
+                    'fields': 'files(id, name, mimeType, webViewLink, iconLink)',
+                    'orderBy': 'folder, name'
+                });
+
+                const files = response.result.files;
+                renderContent(files);
+                renderBreadcrumbs();
+            } catch (err) {
+                console.error("שגיאה בקריאה ל-Drive:", err);
+                
+                // בדיקה אם הבעיה היא בהרשאות לתיקייה הספציפית
+                if (err.status === 404 || err.status === 403) {
+                     showError('אין לך הרשאה לצפות בתיקייה זו, או שהתיקייה לא קיימת.');
+                } else {
+                     showError('אירעה שגיאה בטעינת הנתונים: ' + (err.result?.error?.message || err.message));
+                }
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function renderContent(files) {
+            grid.innerHTML = ''; 
+            
+            if (!files || files.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-gray-500 py-8">התיקייה ריקה או שאין לך הרשאות לצפות בקבצים בה.</p>';
+                return;
+            }
+
+            files.forEach(file => {
+                const isFolder = file.mimeType === 'application/vnd.google-apps.folder';
+                
+                const card = document.createElement('div');
+                card.className = 'lesson-card bg-white rounded-lg p-4 border border-gray-200 cursor-pointer flex items-start space-x-reverse space-x-3';
+                
+                let iconSvg = '';
+                if (isFolder) {
+                    iconSvg = `<svg class="w-8 h-8 text-yellow-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>`;
+                } else if (file.mimeType.includes('video')) {
+                     iconSvg = `<svg class="w-8 h-8 text-blue-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>`;
+                } else if (file.mimeType.includes('audio')) {
+                    iconSvg = `<svg class="w-8 h-8 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"></path></svg>`;
+                } else {
+                    iconSvg = `<svg class="w-8 h-8 text-gray-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path></svg>`;
+                }
+
+                card.innerHTML = `
+                    ${iconSvg}
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900 truncate" title="${file.name}">
+                            ${file.name}
+                        </p>
+                        <p class="text-xs text-gray-500 mt-1">
+                            ${isFolder ? 'תיקייה' : 'קובץ'}
+                        </p>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    if (isFolder) {
+                        navigationHistory.push({ id: file.id, name: file.name });
+                        currentFolderId = file.id;
+                        fetchFolderContent(currentFolderId);
+                    } else {
+                        // משתמשים בקישור התצוגה המובנה של גוגל דרייב
+                        window.open(file.webViewLink, '_blank');
+                    }
+                };
+
+                grid.appendChild(card);
+            });
+        }
+
+        function renderBreadcrumbs() {
+            breadcrumbsDiv.innerHTML = '';
+            navigationHistory.forEach((navItem, index) => {
+                const isLast = index === navigationHistory.length - 1;
+                
+                const item = document.createElement('span');
+                if (isLast) {
+                    item.className = 'font-semibold text-gray-800';
+                    item.textContent = navItem.name;
+                } else {
+                    item.className = 'cursor-pointer hover:underline text-blue-600';
+                    item.textContent = navItem.name;
+                    item.onclick = () => {
+                        navigationHistory = navigationHistory.slice(0, index + 1);
+                        currentFolderId = navItem.id;
+                        fetchFolderContent(currentFolderId);
+                    };
+                }
+                
+                breadcrumbsDiv.appendChild(item);
+
+                if (!isLast) {
+                    const separator = document.createElement('span');
+                    separator.textContent = '/';
+                    separator.className = 'mx-2 text-gray-400';
+                    breadcrumbsDiv.appendChild(separator);
+                }
+            });
+        }
+
+        function showLoading() {
+            loading.classList.remove('hidden');
+            grid.classList.add('hidden');
+        }
+
+        function hideLoading() {
+            loading.classList.add('hidden');
+            grid.classList.remove('hidden');
+        }
+
+        function showError(msg) {
+            errorText.textContent = msg;
+            errorDiv.classList.remove('hidden');
+        }
+
+        function clearError() {
+            errorDiv.classList.add('hidden');
+        }
+
+    </script>
+
+    <!-- טעינת ספריות Google הועברה לסוף כדי למנוע בעיות של טעינה מוקדמת -->
+    <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoad()"></script>
+    <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoad()"></script>
+
+</body>
+</html>

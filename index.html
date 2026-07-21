@@ -269,10 +269,88 @@
             subscribeModal.classList.add('hidden');
         }
 
+        // === מנגנון מטמון (Cache) וסריקת רקע חדש ===
+        const CACHE_EXPIRATION_MS = 24 * 60 * 60 * 1000; // 24 שעות באלפיות השנייה
+
+        function getFromCache(folderId) {
+            try {
+                const cacheStr = localStorage.getItem(`folderCache_${folderId}`);
+                if (!cacheStr) return null;
+                
+                const cacheObj = JSON.parse(cacheStr);
+                const now = new Date().getTime();
+                
+                // בדיקה אם עברו 24 שעות
+                if (now - cacheObj.timestamp > CACHE_EXPIRATION_MS) {
+                    localStorage.removeItem(`folderCache_${folderId}`);
+                    return null;
+                }
+                
+                return cacheObj.data;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveToCache(folderId, data) {
+            try {
+                const cacheObj = {
+                    timestamp: new Date().getTime(),
+                    data: data
+                };
+                localStorage.setItem(`folderCache_${folderId}`, JSON.stringify(cacheObj));
+            } catch (e) {
+                console.warn('לא ניתן לשמור במטמון, ייתכן שנגמר המקום בדפדפן:', e);
+            }
+        }
+
+        // טעינת רקע שקטה של כל תתי התיקיות ברגע שהתיקייה הנוכחית עלתה
+        async function prefetchSubfolders(files) {
+            if (!files || APPS_SCRIPT_URL === 'YOUR_WEB_APP_URL_HERE') return;
+            
+            // מסנן רק את התיקיות מתוך כלל הקבצים
+            const folders = files.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
+            
+            for (const folder of folders) {
+                const folderId = folder.id;
+                
+                // אם התיקייה כבר שמורה בזיכרון ובתוקף, נדלג עליה
+                if (getFromCache(folderId)) continue;
+                
+                // טעינה שקטה מהרשת מבלי להפריע למשתמש
+                try {
+                    const response = await fetch(`${APPS_SCRIPT_URL}?folder=${folderId}`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (!data.error) {
+                            saveToCache(folderId, data);
+                        }
+                    }
+                } catch (e) {
+                    // מתעלמים משגיאות ברקע כדי לא לפגוע בחוויית הגלישה
+                }
+            }
+        }
+
         async function fetchFolderContent(folderId) {
-            showLoading();
             clearError();
 
+            // 1. בודקים אם יש מידע מעודכן בזיכרון המקומי
+            const cachedData = getFromCache(folderId);
+            
+            if (cachedData) {
+                // הצגה מיידית מהמטמון
+                hideLoading();
+                renderContent(cachedData);
+                renderBreadcrumbs();
+                
+                // נריץ סריקת רקע שקטה למקרה שיש תתי תיקיות שעוד לא נטענו
+                prefetchSubfolders(cachedData);
+                return;
+            }
+
+            // 2. אם אין מידע במטמון (או שפג תוקפו אחרי 24 שעות), ניגשים לרשת
+            showLoading();
             try {
                 const response = await fetch(`${APPS_SCRIPT_URL}?folder=${folderId}`);
                 
@@ -286,8 +364,15 @@
                     throw new Error(data.error);
                 }
 
+                // שומרים את הנתונים החדשים לזיכרון ל-24 השעות הקרובות
+                saveToCache(folderId, data);
+                
                 renderContent(data);
                 renderBreadcrumbs();
+                
+                // מפעילים טעינת רקע להכנת תתי-התיקיות מראש
+                prefetchSubfolders(data);
+                
             } catch (err) {
                 console.error("שגיאה:", err);
                 showError('אירעה שגיאה בטעינת התכנים. ' + err.message);

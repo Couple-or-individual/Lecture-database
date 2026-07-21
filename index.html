@@ -6,31 +6,41 @@
     <title>שיעורים והרצאות - יובל סודאי</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Heebo for clean Hebrew typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
     <style>
         :root {
-            --brand-dark: #1a1a1a;
-            --brand-gray: #4a4a4a;
-            --brand-light: #f5f5f5;
+            --brand-dark: #121212;
+            --brand-gray: #333333;
+            --brand-light: #f8fafc;
+            --brand-accent: #2563eb;
         }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Heebo', sans-serif;
             background-color: var(--brand-light);
             color: var(--brand-dark);
+            -webkit-font-smoothing: antialiased;
         }
         .header-bg {
             background-color: var(--brand-dark);
-            border-bottom: 2px solid var(--brand-gray);
+            background-image: radial-gradient(circle at top right, #2a2a2a, transparent 50%);
+            border-bottom: 1px solid #222;
         }
         .lesson-card {
-            transition: transform 0.2s ease-in-out, box-shadow 0.2s;
+            transition: all 0.2s ease-in-out;
+            background: #ffffff;
         }
         .lesson-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+            border-color: #cbd5e1;
         }
         .loader {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid var(--brand-dark);
+            border: 3px solid #e5e7eb;
+            border-top: 3px solid var(--brand-accent);
             border-radius: 50%;
             width: 40px;
             height: 40px;
@@ -41,53 +51,101 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+        /* עיצוב פס גלילה מודרני */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <header class="header-bg text-white py-6 shadow-md">
-        <div class="container mx-auto px-4 text-center sm:text-right">
-            <h1 class="text-4xl font-bold mb-1">יובל סודאי</h1>
-            <p class="text-xl text-gray-300">מאגר שיעורים והרצאות</p>
+    <!-- Header -->
+    <header class="header-bg text-white py-10 shadow-lg">
+        <div class="container mx-auto px-4 max-w-5xl text-center md:text-right flex flex-col md:flex-row items-center justify-between">
+            <div>
+                <h1 class="text-4xl md:text-5xl font-bold mb-2 tracking-tight">יובל סודאי</h1>
+                <p class="text-xl text-gray-400 font-light">מאגר שיעורים והרצאות - תכנים בלעדיים</p>
+            </div>
+            <!-- לוגו או אלמנט גרפי יכול להיכנס כאן -->
+            <div class="mt-6 md:mt-0 hidden md:block opacity-20">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg>
+            </div>
         </div>
     </header>
 
-    <main class="flex-grow container mx-auto px-4 py-8">
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-10 max-w-5xl">
         
         <div id="app-content">
             <!-- אזור התראת הגדרה למפתח האתר -->
-            <div id="setup-warning" class="hidden bg-yellow-50 border-r-4 border-yellow-400 p-4 max-w-3xl mx-auto mb-8 shadow-sm text-right rounded">
-                <h2 class="text-xl font-bold text-yellow-700 mb-2">שלב אחרון לפני העלייה לאוויר</h2>
-                <p class="text-yellow-700">יש להחליף בקוד (בשורה 69) את הערך של <code>APPS_SCRIPT_URL</code> לכתובת ה-Web App שיצרת לפי המדריך.</p>
+            <div id="setup-warning" class="hidden bg-yellow-50 border border-yellow-200 p-5 rounded-lg shadow-sm text-right mb-8">
+                <h2 class="text-lg font-bold text-yellow-800 mb-1 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    שלב אחרון לפני העלייה לאוויר
+                </h2>
+                <p class="text-yellow-700">יש להחליף בקוד (בשורה 191) את הערך של <code>APPS_SCRIPT_URL</code> לכתובת ה-Web App שיצרת לפי המדריך.</p>
             </div>
 
-            <!-- Breadcrumbs -->
-            <div id="breadcrumbs" class="mb-6 text-sm text-gray-600 flex items-center space-x-reverse space-x-2">
+            <!-- הניווט (Breadcrumbs) בעיצוב מודרני -->
+            <nav id="breadcrumbs" class="mb-8 flex flex-wrap items-center gap-2 text-sm md:text-base bg-white p-3 rounded-lg shadow-sm border border-gray-100">
                 <!-- יאוכלס ע"י JS -->
-            </div>
+            </nav>
 
             <!-- Loading Indicator -->
-            <div id="loading" class="py-12 text-center">
+            <div id="loading" class="py-20 text-center">
                 <div class="loader mb-4"></div>
-                <p class="text-gray-500">טוען תכנים, אנא המתן...</p>
+                <p class="text-gray-500 font-medium">טוען תכנים מתוך הדרייב...</p>
             </div>
 
             <!-- Error Message -->
-            <div id="error-message" class="hidden bg-red-100 border-r-4 border-red-500 text-red-700 px-4 py-3 rounded relative mb-4 shadow-sm" role="alert">
-                <strong class="font-bold">שגיאה: </strong>
-                <span class="block sm:inline" id="error-text"></span>
+            <div id="error-message" class="hidden bg-red-50 border border-red-200 text-red-600 px-5 py-4 rounded-lg relative mb-6 shadow-sm flex items-start gap-3" role="alert">
+                <svg class="w-6 h-6 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div>
+                    <strong class="font-bold block mb-1">שגיאה בטעינת הנתונים</strong>
+                    <span class="block text-sm" id="error-text"></span>
+                </div>
             </div>
 
             <!-- Content Grid -->
-            <div id="content-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+            <div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 hidden">
                 <!-- יאוכלס ע"י JS -->
             </div>
         </div>
     </main>
 
-    <footer class="bg-gray-800 text-white py-6 mt-12 text-center text-sm">
-        <p>&copy; כל הזכויות שמורות ליובל סודאי</p>
-        <p class="mt-2 text-gray-400">פסיכותרפיסט, מטפל זוגי מוסמך ומרצה בכיר</p>
+    <!-- Modal לנגן המוטמע -->
+    <div id="media-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 backdrop-blur-sm" style="background-color: rgba(0,0,0,0.85);">
+        <div class="bg-gray-900 rounded-xl shadow-2xl w-full max-w-5xl flex flex-col overflow-hidden border border-gray-700">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center p-4 bg-gray-800 text-white">
+                <h3 id="modal-title" class="text-lg font-medium truncate pr-2" dir="auto">שם הקובץ</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white transition-colors p-1 rounded-md hover:bg-gray-700 flex-shrink-0" title="סגור">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <!-- Modal Body (Iframe) -->
+            <div class="relative w-full bg-black" style="padding-top: 56.25%;"> <!-- יחס גובה רוחב 16:9 -->
+                <iframe id="modal-iframe" class="absolute inset-0 w-full h-full" src="" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 text-gray-500 py-8 mt-12 text-center">
+        <div class="container mx-auto px-4">
+            <p class="font-medium text-gray-700 mb-1">&copy; כל הזכויות שמורות ליובל סודאי</p>
+            <p class="text-sm">פסיכותרפיסט, מטפל זוגי מוסמך ומרצה בכיר</p>
+        </div>
     </footer>
 
     <script>
@@ -109,8 +167,12 @@
         const errorText = document.getElementById('error-text');
         const breadcrumbsDiv = document.getElementById('breadcrumbs');
         const setupWarning = document.getElementById('setup-warning');
+        
+        // אלמנטים של המודאל
+        const modal = document.getElementById('media-modal');
+        const modalIframe = document.getElementById('modal-iframe');
+        const modalTitle = document.getElementById('modal-title');
 
-        // הפעלת הטעינה הראשונית בעת עליית הדף
         window.onload = () => {
             if (APPS_SCRIPT_URL === 'YOUR_WEB_APP_URL_HERE') {
                 hideLoading();
@@ -125,16 +187,14 @@
             clearError();
 
             try {
-                // קריאה לשרת ה-Apps Script שלנו
                 const response = await fetch(`${APPS_SCRIPT_URL}?folder=${folderId}`);
                 
                 if (!response.ok) {
-                    throw new Error('שגיאת רשת בעת הפנייה לשרת');
+                    throw new Error('שגיאת רשת. ייתכן שכתובת ה-App Script שגויה או שיש בעיית חיבור.');
                 }
 
                 const data = await response.json();
                 
-                // בדיקה אם השרת החזיר הודעת שגיאה מסודרת
                 if (data.error) {
                     throw new Error(data.error);
                 }
@@ -143,7 +203,7 @@
                 renderBreadcrumbs();
             } catch (err) {
                 console.error("שגיאה:", err);
-                showError('אירעה שגיאה בטעינת התכנים. אנא נסה שוב מאוחר יותר.');
+                showError('אירעה שגיאה בטעינת התכנים. ' + err.message);
             } finally {
                 hideLoading();
             }
@@ -153,11 +213,15 @@
             grid.innerHTML = ''; 
             
             if (!files || files.length === 0) {
-                grid.innerHTML = '<p class="col-span-full text-center text-gray-500 py-8">אין תכנים בתיקייה זו.</p>';
+                grid.innerHTML = `
+                    <div class="col-span-full flex flex-col items-center justify-center py-16 text-gray-400">
+                        <svg class="w-16 h-16 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                        <p class="text-lg">תיקייה זו ריקה כרגע</p>
+                    </div>`;
                 return;
             }
 
-            // סידור: קודם תיקיות, אחר כך קבצים, לפי א'-ב'
+            // מיון: תיקיות קודם, אח"כ קבצים. סידור אלפביתי.
             files.sort((a, b) => {
                 const isAFolder = a.mimeType === 'application/vnd.google-apps.folder';
                 const isBFolder = b.mimeType === 'application/vnd.google-apps.folder';
@@ -168,30 +232,40 @@
 
             files.forEach(file => {
                 const isFolder = file.mimeType === 'application/vnd.google-apps.folder';
+                const isVideo = file.mimeType.includes('video');
+                const isAudio = file.mimeType.includes('audio');
                 
                 const card = document.createElement('div');
-                card.className = 'lesson-card bg-white rounded-lg p-4 border border-gray-200 cursor-pointer flex items-start space-x-reverse space-x-3';
+                card.className = 'lesson-card rounded-xl p-5 border border-gray-200 cursor-pointer flex flex-col justify-center gap-3 relative overflow-hidden group';
                 
                 let iconSvg = '';
+                let typeText = '';
+
                 if (isFolder) {
-                    iconSvg = `<svg class="w-8 h-8 text-yellow-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>`;
-                } else if (file.mimeType.includes('video')) {
-                     iconSvg = `<svg class="w-8 h-8 text-blue-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>`;
-                } else if (file.mimeType.includes('audio')) {
-                    iconSvg = `<svg class="w-8 h-8 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"></path></svg>`;
+                    iconSvg = `<div class="p-3 bg-amber-50 text-amber-500 rounded-lg"><svg class="w-7 h-7" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg></div>`;
+                    typeText = 'תיקייה';
+                } else if (isVideo) {
+                     iconSvg = `<div class="p-3 bg-blue-50 text-blue-500 rounded-lg group-hover:bg-blue-500 group-hover:text-white transition-colors"><svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>`;
+                     typeText = 'וידאו';
+                } else if (isAudio) {
+                    iconSvg = `<div class="p-3 bg-emerald-50 text-emerald-500 rounded-lg group-hover:bg-emerald-500 group-hover:text-white transition-colors"><svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg></div>`;
+                    typeText = 'שמע';
                 } else {
-                    iconSvg = `<svg class="w-8 h-8 text-gray-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path></svg>`;
+                    iconSvg = `<div class="p-3 bg-gray-50 text-gray-400 rounded-lg"><svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg></div>`;
+                    typeText = 'קובץ מסמך';
                 }
 
                 card.innerHTML = `
-                    ${iconSvg}
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-medium text-gray-900 truncate" title="${file.name}">
-                            ${file.name}
-                        </p>
-                        <p class="text-xs text-gray-500 mt-1">
-                            ${isFolder ? 'תיקייה' : 'קובץ'}
-                        </p>
+                    <div class="flex items-center gap-4">
+                        ${iconSvg}
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-base font-semibold text-gray-800 truncate" title="${file.name}">
+                                ${file.name.replace(/\.[^/.]+$/, "")} <!-- מסיר סיומת מהתצוגה -->
+                            </h3>
+                            <p class="text-sm text-gray-500 mt-0.5">
+                                ${typeText}
+                            </p>
+                        </div>
                     </div>
                 `;
 
@@ -200,9 +274,12 @@
                         navigationHistory.push({ id: file.id, name: file.name });
                         currentFolderId = file.id;
                         fetchFolderContent(currentFolderId);
+                    } else if (isVideo || isAudio) {
+                        // פתיחת המודאל עם הנגן המוטמע
+                        openModal(file.id, file.name);
                     } else {
-                        // משתמשים בקישור התצוגה המובנה של גוגל דרייב
-                        window.open(file.webViewLink, '_blank');
+                        // לקבצים אחרים (כמו PDF) נפתח כרטיסיה חדשה לתצוגה המקדימה של גוגל
+                        window.open(`https://drive.google.com/file/d/${file.id}/preview`, '_blank');
                     }
                 };
 
@@ -212,15 +289,21 @@
 
         function renderBreadcrumbs() {
             breadcrumbsDiv.innerHTML = '';
+            
+            // אייקון בית
+            const homeIcon = document.createElement('span');
+            homeIcon.innerHTML = `<svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>`;
+            breadcrumbsDiv.appendChild(homeIcon);
+
             navigationHistory.forEach((navItem, index) => {
                 const isLast = index === navigationHistory.length - 1;
                 
                 const item = document.createElement('span');
                 if (isLast) {
-                    item.className = 'font-semibold text-gray-800';
+                    item.className = 'font-bold text-gray-800 px-2 py-1 bg-gray-100 rounded-md';
                     item.textContent = navItem.name;
                 } else {
-                    item.className = 'cursor-pointer hover:underline text-blue-600';
+                    item.className = 'cursor-pointer hover:text-blue-600 font-medium transition-colors';
                     item.textContent = navItem.name;
                     item.onclick = () => {
                         navigationHistory = navigationHistory.slice(0, index + 1);
@@ -233,12 +316,40 @@
 
                 if (!isLast) {
                     const separator = document.createElement('span');
-                    separator.textContent = '/';
-                    separator.className = 'mx-2 text-gray-400';
+                    separator.innerHTML = `<svg class="w-4 h-4 text-gray-400 mx-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>`;
                     breadcrumbsDiv.appendChild(separator);
                 }
             });
         }
+        
+        // פונקציות המודאל
+        function openModal(fileId, fileName) {
+            modalTitle.textContent = fileName.replace(/\.[^/.]+$/, ""); // הסרת סיומת
+            // בניית כתובת ה-Preview של גוגל דרייב
+            modalIframe.src = `https://drive.google.com/file/d/${fileId}/preview`;
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // מניעת גלילה של האתר מאחור
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+            modalIframe.src = ''; // ניקוי מקור כדי לעצור את הניגון מיד
+            document.body.style.overflow = ''; // החזרת אפשרות גלילה
+        }
+
+        // סגירת המודאל בלחיצה על הרקע השחור
+        modal.addEventListener('click', function(event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+        
+        // סגירת מודאל בלחיצה על מקש אסקייפ
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "Escape" && !modal.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
 
         function showLoading() {
             loading.classList.remove('hidden');
